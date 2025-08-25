@@ -45,6 +45,11 @@
         "methods": ["POST"]
       },
       {
+        "src": "/test-contacts",
+        "dest": "index.js",
+        "methods": ["POST"]
+      },
+      {
         "src": "/edit.html",
         "dest": "index.js"
       },
