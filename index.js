@@ -386,12 +386,26 @@ app.post('/execute', async (req, res) => {
         });
         console.log(`✅ [${requestId}] Request completed in ${processingTime}ms`);
         
+        // Journey Builder RESTDECISION response format
+        const outcomeKey = outcome === 'Adverse Weather' ? 'adverse_weather' : 'good_weather';
+        
+        console.log(`VERCEL_LOG_OUTCOME_MAPPING: ${outcome} -> ${outcomeKey}`);
+        
         const result = {
+            // Primary outcome for Journey Builder routing
+            outcome: outcomeKey,
+            
+            // Alternative formats Journey Builder might expect
             branchResult: outcome,
+            outcomeKey: outcomeKey,
+            
+            // Weather data for subsequent activities
             weatherCondition: currentWeather,
             temperature: temperature,
             humidity: humidity,
             description: description,
+            
+            // Debug information
             locationUsed: locationDescription,
             contactKey: contactKey,
             requestId: requestId,
