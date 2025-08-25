@@ -245,13 +245,16 @@ app.post('/execute', async (req, res) => {
     const startTime = new Date();
     const requestId = Math.random().toString(36).substr(2, 9);
     
-    console.log(`\n🌦️ [${requestId}] Weather Activity Execute Started at ${startTime.toISOString()}`);
-    console.log(`📨 [${requestId}] Request Headers:`, {
+    // Vercel-specific logging
+    console.log('VERCEL_LOG_START');
+    console.log(`Weather Activity Execute Started - RequestID: ${requestId} - Time: ${startTime.toISOString()}`);
+    console.log('Request Headers:', JSON.stringify({
         'content-type': req.headers['content-type'],
         'user-agent': req.headers['user-agent'],
         'x-jwt-assertion': req.headers['x-jwt-assertion'] ? 'Present' : 'Missing'
-    });
-    console.log(`📝 [${requestId}] Request Body:`, JSON.stringify(req.body, null, 2));
+    }));
+    console.log('Request Body:', JSON.stringify(req.body, null, 2));
+    console.log('VERCEL_LOG_EXECUTE_PROCESSING');
     
     const token = req.headers['x-jwt-assertion'];
     const weatherApiKey = process.env.WEATHER_API_KEY;
@@ -396,11 +399,16 @@ app.post('/execute', async (req, res) => {
             timestamp: startTime.toISOString()
         };
         
-        console.log(`📤 [${requestId}] Response:`, JSON.stringify(result, null, 2));
+        console.log('VERCEL_LOG_SUCCESS');
+        console.log('Response Data:', JSON.stringify(result, null, 2));
+        console.log('VERCEL_LOG_END');
         res.status(200).json(result);
         
     } catch (error) {
-        console.error('Error in execute endpoint:', error);
+        console.log('VERCEL_LOG_ERROR');
+        console.error('Error in execute endpoint:', error.message);
+        console.error('Error stack:', error.stack);
+        console.log('VERCEL_LOG_ERROR_END');
         res.status(500).json({ 
             error: 'Internal Server Error: ' + error.message,
             branchResult: 'Good Weather' 
@@ -779,6 +787,78 @@ app.use((err, req, res, next) => {
 });
 
 // 404 handler for unmatched routes
+// Test endpoint for Data Extension contacts - for manager testing
+app.post('/test-contacts', async (req, res) => {
+    console.log('VERCEL_LOG_CONTACT_TEST_START');
+    console.log('Contact Test Started:', new Date().toISOString());
+    
+    // Sample contacts for testing with manager email
+    const testContacts = [
+        {
+            ContactKey: 'MGR_001',
+            EmailAddress: 'manager@company.com', // Replace with actual manager email
+            City: 'New York',
+            State: 'NY',
+            Country: 'US'
+        },
+        {
+            ContactKey: 'TEST_001', 
+            EmailAddress: 'test@company.com', // Replace with your email
+            City: 'London',
+            Country: 'UK'
+        }
+    ];
+
+    const weatherResults = [];
+    
+    for (const contact of testContacts) {
+        console.log(`VERCEL_LOG_PROCESSING_CONTACT: ${contact.ContactKey}`);
+        
+        try {
+            // Get weather for each contact
+            const weatherApiKey = process.env.WEATHER_API_KEY;
+            const location = contact.State ? `${contact.City},${contact.State},${contact.Country}` : `${contact.City},${contact.Country}`;
+            const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)}&appid=${weatherApiKey}&units=metric`;
+            
+            console.log(`Weather API call for ${contact.ContactKey}:`, weatherUrl);
+            const response = await fetch(weatherUrl);
+            const weatherData = await response.json();
+            
+            if (weatherData.cod === 200) {
+                const result = {
+                    ContactKey: contact.ContactKey,
+                    EmailAddress: contact.EmailAddress,
+                    Location: location,
+                    Weather: {
+                        condition: weatherData.weather[0].main,
+                        description: weatherData.weather[0].description,
+                        temperature: Math.round(weatherData.main.temp),
+                        humidity: weatherData.main.humidity
+                    },
+                    BranchResult: ['Rain', 'Thunderstorm', 'Snow', 'Drizzle'].includes(weatherData.weather[0].main) ? 'Adverse Weather' : 'Good Weather',
+                    ReadyForEmail: true,
+                    Timestamp: new Date().toISOString()
+                };
+                
+                weatherResults.push(result);
+                console.log(`VERCEL_LOG_CONTACT_SUCCESS: ${contact.ContactKey}`, JSON.stringify(result));
+            }
+            
+        } catch (error) {
+            console.error(`VERCEL_LOG_CONTACT_ERROR: ${contact.ContactKey}`, error.message);
+        }
+    }
+    
+    console.log('VERCEL_LOG_CONTACT_TEST_COMPLETE');
+    console.log('Final Results:', JSON.stringify(weatherResults, null, 2));
+    
+    res.json({
+        message: 'Contact Weather Test Complete - Ready for SFMC Email Testing',
+        results: weatherResults,
+        instructions: 'Use these contact details in your SFMC Data Extension'
+    });
+});
+
 app.use((req, res) => {
     console.log(`404 - Route not found: ${req.method} ${req.url}`);
     res.status(404).json({
@@ -789,6 +869,7 @@ app.use((req, res) => {
             'GET /config.json',
             'GET /edit.html',
             'POST /execute',
+            'POST /test-contacts',
             'POST /save',
             'POST /publish',
             'POST /validate',
