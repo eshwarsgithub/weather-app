@@ -14,7 +14,8 @@
       "Bash(node:*)",
       "Bash(git commit:*)",
       "WebFetch(domain:weather-app-kappa-three-25.vercel.app)",
-      "Bash(mkdir:*)"
+      "Bash(mkdir:*)",
+      "Bash(git tag:*)"
     ],
     "deny": [],
     "ask": []
