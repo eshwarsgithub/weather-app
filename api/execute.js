@@ -73,19 +73,19 @@ export default async function handler(req, res) {
 
         // Determine weather category and Journey Builder branch result
         let weatherCategory = 'mild';
-        let branchResult = 'good_weather'; // Default to good weather
+        let branchResult = 'Good Weather'; // Default to good weather (matches config.json)
         
         // Classify weather conditions
         if (temperature >= 35 || temperature <= 5) {
             // Extreme temperatures
             weatherCategory = temperature >= 35 ? 'very_hot' : 'very_cold';
-            branchResult = 'adverse_weather';
+            branchResult = 'Adverse Weather';
         } else if (temperature >= 25) {
             weatherCategory = 'hot';
-            branchResult = 'good_weather';
+            branchResult = 'Good Weather';
         } else if (temperature <= 10) {
             weatherCategory = 'cold';
-            branchResult = 'good_weather';
+            branchResult = 'Good Weather';
         }
         
         // Check for adverse weather conditions in description
@@ -95,7 +95,7 @@ export default async function handler(req, res) {
         );
         
         if (hasAdverseCondition) {
-            branchResult = 'adverse_weather';
+            branchResult = 'Adverse Weather';
         }
 
         // Create the response data that Journey Builder expects
@@ -124,11 +124,18 @@ export default async function handler(req, res) {
 
         console.log('Sending response:', JSON.stringify(responseData, null, 2));
 
-        // Return success response
+        // Return success response in Journey Builder RESTDECISION format
         return res.status(200).json({
+            // Journey Builder expects branchResult at root level for RESTDECISION
+            branchResult: branchResult,
+            
+            // Additional response data
             success: true,
             message: `Weather check completed for ${email}`,
+            
+            // Data for debugging and logging
             data: responseData,
+            
             // This is what Journey Builder will use for decision splits
             outArguments: [responseData]
         });
