@@ -1,25 +1,10 @@
 {
     "version": 2,
-    "functions": {
-      "api/execute.js": {
-        "runtime": "@vercel/node@18"
-      }
-    },
-    "builds": [
-      {
-        "src": "index.js",
-        "use": "@vercel/node"
-      },
-      {
-        "src": "public/**/*",
-        "use": "@vercel/static"
-      },
-      {
-        "src": "api/**/*.js",
-        "use": "@vercel/node"
-      }
-    ],
     "routes": [
+      {
+        "src": "/api/(.*)",
+        "dest": "/api/$1"
+      },
       {
         "src": "/config.json",
         "dest": "index.js"
