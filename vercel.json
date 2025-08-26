@@ -24,6 +24,11 @@
         "dest": "index.js"
       },
       {
+        "src": "/execute",
+        "dest": "/api/execute.js",
+        "methods": ["POST"]
+      },
+      {
         "src": "/save",
         "dest": "index.js",
         "methods": ["POST"]
