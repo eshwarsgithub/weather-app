@@ -71,12 +71,31 @@ export default async function handler(req, res) {
         
         console.log(`Weather for ${cityName}: ${temperature}°C, ${description}`);
 
-        // Determine weather category for Journey Builder decision split
+        // Determine weather category and Journey Builder branch result
         let weatherCategory = 'mild';
-        if (temperature >= 25) {
+        let branchResult = 'good_weather'; // Default to good weather
+        
+        // Classify weather conditions
+        if (temperature >= 35 || temperature <= 5) {
+            // Extreme temperatures
+            weatherCategory = temperature >= 35 ? 'very_hot' : 'very_cold';
+            branchResult = 'adverse_weather';
+        } else if (temperature >= 25) {
             weatherCategory = 'hot';
+            branchResult = 'good_weather';
         } else if (temperature <= 10) {
             weatherCategory = 'cold';
+            branchResult = 'good_weather';
+        }
+        
+        // Check for adverse weather conditions in description
+        const adverseConditions = ['storm', 'heavy rain', 'thunderstorm', 'severe', 'extreme', 'hurricane', 'tornado'];
+        const hasAdverseCondition = adverseConditions.some(condition => 
+            description.toLowerCase().includes(condition)
+        );
+        
+        if (hasAdverseCondition) {
+            branchResult = 'adverse_weather';
         }
 
         // Create the response data that Journey Builder expects
@@ -90,6 +109,9 @@ export default async function handler(req, res) {
             temperature: temperature,
             weatherDescription: description,
             weatherCategory: weatherCategory,
+            
+            // Journey Builder routing decision
+            branchResult: branchResult,
             
             // Additional weather details
             humidity: weatherData.main.humidity,
