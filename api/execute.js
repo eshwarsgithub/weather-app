@@ -1,7 +1,10 @@
 export default async function handler(req, res) {
-    console.log('Execute endpoint called with method:', req.method);
-    console.log('Request body:', JSON.stringify(req.body, null, 2));
-    console.log('Request headers:', JSON.stringify(req.headers, null, 2));
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] Execute endpoint called with method: ${req.method}`);
+    console.log(`[${timestamp}] Request body:`, JSON.stringify(req.body, null, 2));
+    console.log(`[${timestamp}] Request headers:`, JSON.stringify(req.headers, null, 2));
+    console.log(`[${timestamp}] Request URL:`, req.url);
+    console.log(`[${timestamp}] User Agent:`, req.headers['user-agent']);
 
     // Set CORS headers
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -141,12 +144,18 @@ export default async function handler(req, res) {
         });
 
     } catch (error) {
-        console.error('Execute endpoint error:', error);
+        const timestamp = new Date().toISOString();
+        console.error(`[${timestamp}] Execute endpoint error:`, error);
+        console.error(`[${timestamp}] Error stack:`, error.stack);
+        console.error(`[${timestamp}] Request that caused error:`, JSON.stringify(req.body, null, 2));
+        
         return res.status(500).json({
             success: false,
             error: 'Internal server error',
             message: error.message,
-            timestamp: new Date().toISOString()
+            timestamp: timestamp,
+            // Add branchResult for Journey Builder even in error case
+            branchResult: 'Good Weather' // Default to prevent routing issues
         });
     }
 }
