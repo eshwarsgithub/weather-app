@@ -257,7 +257,8 @@ app.post('/execute', async (req, res) => {
     console.log('VERCEL_LOG_EXECUTE_PROCESSING');
     
     const token = req.headers['x-jwt-assertion'];
-    const weatherApiKey = process.env.WEATHER_API_KEY;
+    // Support both environment variable names for compatibility
+    const weatherApiKey = process.env.WEATHER_API_KEY || process.env.OPENWEATHER_API_KEY;
     const jwtSigningSecret = process.env.JWT_SIGNING_SECRET;
 
     if (!weatherApiKey || !jwtSigningSecret) {
@@ -268,8 +269,8 @@ app.post('/execute', async (req, res) => {
         });
     }
     
-    // JWT disabled for testing - remove this comment to re-enable JWT
-    if (!token && false) {
+    // JWT validation - disable only for development/testing
+    if (!token && process.env.NODE_ENV === 'production') {
         console.error('Missing JWT token');
         return res.status(401).json({ 
             error: 'Unauthorized: Missing token.',
@@ -350,28 +351,39 @@ app.post('/execute', async (req, res) => {
         const temperature = Math.round(weatherData.main.temp);
         const humidity = weatherData.main.humidity;
         
-        // Check against configured weather conditions
+        // Check against configured weather conditions - improved logic
         const checkConditions = weatherConditions.toLowerCase().split(',').map(c => c.trim());
         let outcome = 'Good Weather';
         
-        // Map weather conditions
+        // Enhanced weather condition mapping with more comprehensive coverage
         const weatherMapping = {
-            'rain': ['rain', 'drizzle'],
-            'snow': ['snow'],
-            'storm': ['thunderstorm'],
+            'rain': ['rain', 'drizzle', 'shower'],
+            'snow': ['snow', 'sleet'],
+            'storm': ['thunderstorm', 'squall'],
+            'thunderstorm': ['thunderstorm', 'squall'],
+            'drizzle': ['drizzle', 'rain'],
             'clear': ['clear'],
-            'clouds': ['clouds']
+            'clouds': ['clouds', 'overcast', 'fog', 'mist', 'haze']
         };
         
+        console.log(`🌦️ [${requestId}] Checking weather '${currentWeather}' against conditions: [${checkConditions.join(', ')}]`);
+        
         for (const condition of checkConditions) {
+            // Direct match with current weather
+            if (currentWeather.toLowerCase().includes(condition)) {
+                outcome = 'Adverse Weather';
+                console.log(`🚨 [${requestId}] Direct match found: '${currentWeather}' contains '${condition}'`);
+                break;
+            }
+            
+            // Check mapped conditions
             if (weatherMapping[condition]) {
-                if (weatherMapping[condition].includes(currentWeather)) {
+                const mappedConditions = weatherMapping[condition];
+                if (mappedConditions.some(mapped => currentWeather.toLowerCase().includes(mapped))) {
                     outcome = 'Adverse Weather';
+                    console.log(`🚨 [${requestId}] Mapped condition match: '${currentWeather}' matches '${condition}' via ${mappedConditions}`);
                     break;
                 }
-            } else if (currentWeather.includes(condition)) {
-                outcome = 'Adverse Weather';
-                break;
             }
         }
         
@@ -386,31 +398,28 @@ app.post('/execute', async (req, res) => {
         });
         console.log(`✅ [${requestId}] Request completed in ${processingTime}ms`);
         
-        // Journey Builder RESTDECISION response format
-        const outcomeKey = outcome === 'Adverse Weather' ? 'adverse_weather' : 'good_weather';
-        
-        console.log(`VERCEL_LOG_OUTCOME_MAPPING: ${outcome} -> ${outcomeKey}`);
+        // Journey Builder RESTDECISION response format - standardized
+        console.log(`🎯 [${requestId}] Final Decision: ${outcome}`);
         
         const result = {
-            // Primary outcome for Journey Builder routing
-            outcome: outcomeKey,
-            
-            // Alternative formats Journey Builder might expect
+            // Primary routing decision for Journey Builder
             branchResult: outcome,
-            outcomeKey: outcomeKey,
             
-            // Weather data for subsequent activities
+            // Output arguments for use in subsequent activities  
             weatherCondition: currentWeather,
             temperature: temperature,
             humidity: humidity,
             description: description,
             
-            // Debug information
+            // Debug and tracking information
             locationUsed: locationDescription,
             contactKey: contactKey,
             requestId: requestId,
             processingTime: processingTime,
-            timestamp: startTime.toISOString()
+            timestamp: startTime.toISOString(),
+            
+            // Success indicator
+            success: true
         };
         
         console.log('VERCEL_LOG_SUCCESS');
