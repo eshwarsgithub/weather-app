@@ -6,10 +6,6 @@
         "use": "@vercel/node"
       },
       {
-        "src": "api/**/*.js",
-        "use": "@vercel/node"
-      },
-      {
         "src": "public/**/*",
         "use": "@vercel/static"
       }
@@ -25,7 +21,7 @@
       },
       {
         "src": "/execute",
-        "dest": "/api/execute.js",
+        "dest": "index.js",
         "methods": ["POST"]
       },
       {
@@ -45,6 +41,11 @@
       },
       {
         "src": "/stop",
+        "dest": "index.js",
+        "methods": ["POST"]
+      },
+      {
+        "src": "/test",
         "dest": "index.js",
         "methods": ["POST"]
       },

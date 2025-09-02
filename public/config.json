@@ -16,12 +16,13 @@
           {
             "contactKey": "{{Contact.Key}}",
             "emailAddress": "{{Contact.Attribute.EmailAddress}}",
-            "city": "{{Event.JourneyEntry_WeatherCheck_DE.City}}",
-            "state": "{{Event.JourneyEntry_WeatherCheck_DE.State}}",
-            "postalCode": "{{Event.JourneyEntry_WeatherCheck_DE.PostalCode}}",
-            "country": "{{Event.JourneyEntry_WeatherCheck_DE.Country}}",
-            "latitude": "{{Event.JourneyEntry_WeatherCheck_DE.Latitude}}",
-            "longitude": "{{Event.JourneyEntry_WeatherCheck_DE.Longitude}}"
+            "city": "{{Event.DEAudience.City}}",
+            "state": "{{Event.DEAudience.State}}",
+            "postalCode": "{{Event.DEAudience.PostalCode}}",
+            "country": "{{Event.DEAudience.Country}}",
+            "latitude": "{{Event.DEAudience.Latitude}}",
+            "longitude": "{{Event.DEAudience.Longitude}}",
+            "weatherConditions": "rain,thunderstorm,snow,drizzle"
           }
         ],
         "outArguments": [
@@ -30,7 +31,9 @@
             "temperature": "",
             "humidity": "",
             "description": "",
-            "branchResult": ""
+            "branchResult": "",
+            "locationUsed": "",
+            "success": ""
           }
         ],
         "url": "https://weather-app-kappa-three-25.vercel.app/execute",
